@@ -1,0 +1,85 @@
+--- /home/asma/patient_appointment.js.bak	2026-12-09 23:24:28.536300127 +0000
++++ healthcare/healthcare/doctype/patient_appointment/patient_appointment.js	2026-12-09 23:24:28.553301573 +0000
+@@ -586,7 +586,65 @@
+ 		}
+ 	}
+ 
+-	function get_slots(slot_details, fee_validity, appointment_date) {
++	function get_dynamic_slots(slot_info, appointment_date) {
++                // Durée du type de RDV choisi (sinon durée de la ligne du planning, sinon 30 min)
++                let dur = parseInt(frm.doc.duration) || parseInt(slot_info.avail_slot[0].duration) || 30;
++
++                // Fusionner les lignes consécutives du planning en plages continues
++                let rows = slot_info.avail_slot
++                        .map(s => ({ start: moment(s.from_time, 'HH:mm:ss'), end: moment(s.to_time, 'HH:mm:ss') }))
++                        .sort((a, b) => a.start - b.start);
++                let blocks = [];
++                rows.forEach(r => {
++                        let last = blocks[blocks.length - 1];
++                        if (last && !r.start.isAfter(last.end)) {
++                                if (r.end.isAfter(last.end)) last.end = r.end.clone();
++                        } else {
++                                blocks.push({ start: r.start.clone(), end: r.end.clone() });
++                        }
++                });
++
++                // Rendez-vous déjà pris (hors celui en cours de modification)
++                let booked = (slot_info.appointments || [])
++                        .filter(b => b.name !== frm.doc.name)
++                        .map(b => {
++                                let s = moment(b.appointment_time, 'HH:mm:ss');
++                                return { start: s, end: s.clone().add(parseInt(b.duration) || 15, 'minutes') };
++                        })
++                        .sort((a, b) => a.start - b.start);
++
++                let now = moment();
++                let is_today = now.format('YYYY-MM-DD') == appointment_date;
++                let buttons = [];
++
++                blocks.forEach(block => {
++                        let cursor = block.start.clone();
++                        while (cursor.clone().add(dur, 'minutes').isSameOrBefore(block.end)) {
++                                let cand_end = cursor.clone().add(dur, 'minutes');
++                                let clash = booked.find(b => cursor.isBefore(b.end) && cand_end.isAfter(b.start));
++                                if (clash) {
++                                        cursor = clash.end.clone();
++                                        continue;
++                                }
++                                if (!(is_today && cursor.isBefore(now))) {
++                                        buttons.push(`<button class="btn btn-secondary" data-name="${cursor.format('HH:mm:ss')}"
++                                                data-duration="${dur}"
++                                                data-service-unit="${slot_info.service_unit || ''}"
++                                                data-tele-conf="${slot_info.tele_conf || 0}"
++                                                data-overlap-appointments="0"
++                                                style="margin: 0 10px 10px 0; width: auto;">${cursor.format('H:mm')}</button>`);
++                                }
++                                cursor = cand_end;
++                        }
++                });
++
++                if (!buttons.length) {
++                        return `<p class="text-muted">${__('No free slot for a {0} min appointment on this date', [dur])}</p>`;
++                }
++                return buttons.join('');
++        }
++
++        function get_slots(slot_details, fee_validity, appointment_date) {
+ 		let slot_html = '';
+ 		let appointment_count = 0;
+ 		let disabled = false;
+@@ -618,7 +676,14 @@
+ 
+ 				slot_html += '</div><br>';
+ 
+-				slot_html += slot_info.avail_slot.map(slot => {
++				// Créneaux dynamiques : durée du type de RDV, saut à la fin des RDV existants
++                                if (!slot_info.allow_overlap && !slot_info.avail_slot.some(s => s.maximum_appointments)) {
++                                        slot_html += get_dynamic_slots(slot_info, appointment_date);
++                                        slot_html += `<br/><br/>`;
++                                        return;
++                                }
++
++                                slot_html += slot_info.avail_slot.map(slot => {
+ 						appointment_count = 0;
+ 						disabled = false;
+ 						count_class = tool_tip = '';
