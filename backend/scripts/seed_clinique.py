@@ -113,15 +113,63 @@ CABINETS = {
 }
 
 
+def _compte(root_type=None, account_type=None, prefer=None):
+    f = {"company": COMPANY, "is_group": 0}
+    if root_type:
+        f["root_type"] = root_type
+    if account_type:
+        f["account_type"] = account_type
+    noms = frappe.get_all("Account", filters=f, pluck="name")
+    for n in noms:
+        if prefer and n.lower().startswith(prefer):
+            return n
+    return noms[0] if noms else None
+
+
 def billing_settings():
-    abbr = frappe.db.get_value("Company", COMPANY, "abbr")
+    income = _compte(root_type="Income", prefer="service")
+    receivable = _compte(account_type="Receivable")
+    if not income or not receivable:
+        raise Exception("Comptes introuvables (income=%s, receivable=%s)" % (income, receivable))
     s = frappe.get_doc("Healthcare Settings")
     s.op_consulting_charge_item = "Consultation"
     if not s.get("income_account"):
-        s.append("income_account", {"company": COMPANY, "account": "Service - " + abbr})
+        s.append("income_account", {"company": COMPANY, "account": income})
     if not s.get("receivable_account"):
-        s.append("receivable_account", {"company": COMPANY, "account": "Débiteurs - " + abbr})
+        s.append("receivable_account", {"company": COMPANY, "account": receivable})
     s.save(ignore_permissions=True)
+
+
+def patient_email_field():
+    if frappe.db.exists("Custom Field", "Patient Appointment-patient_email"):
+        return
+    frappe.get_doc({"doctype": "Custom Field", "dt": "Patient Appointment",
+                    "fieldname": "patient_email", "label": "Patient Email",
+                    "fieldtype": "Data", "options": "Email", "fetch_from": "patient.email",
+                    "insert_after": "patient_name", "read_only": 1}).insert(ignore_permissions=True)
+
+
+NOTIF_MESSAGE = """<p>Hello {{ doc.patient_name }},</p>
+<p>Your appointment is confirmed:</p>
+<ul>
+  <li>Doctor: {{ doc.practitioner_name }}</li>
+  <li>Date: {{ doc.appointment_date }}</li>
+  <li>Time: {{ doc.appointment_time }}</li>
+  <li>Type: {{ doc.appointment_type }}</li>
+</ul>
+<p>Clinique Noor</p>"""
+
+
+def notification():
+    nom = "Appointment confirmation"
+    if frappe.db.exists("Notification", nom):
+        return
+    d = frappe.get_doc({"doctype": "Notification", "subject": "Appointment confirmation - {{ doc.practitioner_name }}",
+                        "document_type": "Patient Appointment", "event": "New", "channel": "Email",
+                        "enabled": 1, "message_type": "HTML", "message": NOTIF_MESSAGE,
+                        "recipients": [{"receiver_by_document_field": "patient_email"}]})
+    d.__newname = nom
+    d.insert(ignore_permissions=True)
 
 
 def cabinets():
@@ -157,5 +205,7 @@ def run():
     safe("Tarif des praticiens", practitioner_fees)
     safe("Facturation (article et comptes)", billing_settings)
     safe("Cabinets et praticiens", cabinets)
+    safe("Champ Patient Email", patient_email_field)
+    safe("Notification de confirmation", notification)
     print("Sociétés :", frappe.get_all("Company", pluck="name"))
     print("Terminé.")
