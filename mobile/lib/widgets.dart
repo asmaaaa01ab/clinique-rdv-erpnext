@@ -1,10 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 import 'theme.dart';
 
+const Color kErrorColor = Color(0xFFB3261E);
+
 class GoButton extends StatelessWidget {
-  const GoButton(this.label, this.onTap, {super.key});
+  const GoButton(this.label, this.onTap, {this.loading = false, super.key});
   final String label;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
+  final bool loading;
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -17,16 +20,26 @@ class GoButton extends StatelessWidget {
             shape: const StadiumBorder(),
             textStyle: titleStyle(14),
           ),
-          onPressed: onTap,
-          child: Text(label),
+          onPressed: loading ? null : onTap,
+          child: loading
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                      strokeWidth: 2, color: AppColors.accent),
+                )
+              : Text(label),
         ),
       );
 }
 
 class PillField extends StatelessWidget {
-  const PillField(this.hint, {this.obscure = false, super.key});
+  const PillField(this.hint,
+      {this.controller, this.obscure = false, this.keyboard, super.key});
   final String hint;
+  final TextEditingController? controller;
   final bool obscure;
+  final TextInputType? keyboard;
 
   @override
   Widget build(BuildContext context) {
@@ -37,7 +50,9 @@ class PillField extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: TextField(
+        controller: controller,
         obscureText: obscure,
+        keyboardType: keyboard,
         decoration: InputDecoration(
           hintText: hint,
           hintStyle: const TextStyle(color: AppColors.mute),
@@ -52,4 +67,17 @@ class PillField extends StatelessWidget {
       ),
     );
   }
+}
+
+class ErrorText extends StatelessWidget {
+  const ErrorText(this.message, {super.key});
+  final String? message;
+
+  @override
+  Widget build(BuildContext context) => message == null
+      ? const SizedBox.shrink()
+      : Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Text(message!, style: const TextStyle(color: kErrorColor)),
+        );
 }

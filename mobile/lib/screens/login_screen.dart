@@ -1,9 +1,45 @@
 import 'package:material_ui/material_ui.dart';
+import '../services/api_service.dart';
 import '../theme.dart';
 import '../widgets.dart';
 
-class LoginScreen extends StatelessWidget {
+class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
+
+  @override
+  State<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends State<LoginScreen> {
+  final _email = TextEditingController();
+  final _password = TextEditingController();
+  bool _loading = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _email.dispose();
+    _password.dispose();
+    super.dispose();
+  }
+
+  Future<void> _login() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      await ApiService.instance.login(_email.text.trim(), _password.text);
+      if (!mounted) return;
+      Navigator.pushReplacementNamed(context, '/home');
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e.message;
+        _loading = false;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -14,7 +50,9 @@ class LoginScreen extends StatelessWidget {
             width: double.infinity,
             child: Stack(children: [
               Positioned(
-                left: 24, top: 70, right: 24,
+                left: 24,
+                top: 70,
+                right: 24,
                 child: Text.rich(TextSpan(
                   style: titleStyle(32, color: Colors.white),
                   children: [
@@ -37,7 +75,10 @@ class LoginScreen extends StatelessWidget {
                 )),
               ),
               Positioned(
-                left: 0, right: 0, bottom: 50, height: 90,
+                left: 0,
+                right: 0,
+                bottom: 50,
+                height: 90,
                 child: CustomPaint(painter: _EcgPainter()),
               ),
             ]),
@@ -52,11 +93,12 @@ class LoginScreen extends StatelessWidget {
               ),
               child: SingleChildScrollView(
                 child: Column(children: [
-                  const PillField('asmae@exemple.ma'),
-                  const PillField('Mot de passe', obscure: true),
-                  const SizedBox(height: 16),
-                  GoButton('Entrer',
-                      () => Navigator.pushReplacementNamed(context, '/home')),
+                  PillField('E-mail',
+                      controller: _email, keyboard: TextInputType.emailAddress),
+                  PillField('Mot de passe', controller: _password, obscure: true),
+                  ErrorText(_error),
+                  const SizedBox(height: 6),
+                  GoButton('Entrer', _login, loading: _loading),
                   TextButton(
                     onPressed: () => Navigator.pushNamed(context, '/register'),
                     child: const Text('Nouveau ici ? Créer un compte',

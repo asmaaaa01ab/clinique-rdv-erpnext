@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../models/appointment.dart';
 import '../theme.dart';
 
 class TicketScreen extends StatelessWidget {
@@ -6,7 +7,7 @@ class TicketScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final time = (ModalRoute.of(context)?.settings.arguments as String?) ?? '10:30';
+    final a = ModalRoute.of(context)!.settings.arguments as Appointment;
     return Scaffold(
       appBar: AppBar(backgroundColor: Colors.white, elevation: 0),
       body: SafeArea(
@@ -21,21 +22,24 @@ class TicketScreen extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: AppColors.green,
                   borderRadius: BorderRadius.circular(28),
-                  boxShadow: const [BoxShadow(color: AppColors.mint, offset: Offset(0, 12))],
+                  boxShadow: const [
+                    BoxShadow(color: AppColors.mint, offset: Offset(0, 12))
+                  ],
                 ),
                 padding: const EdgeInsets.all(20),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Text('Dr Nadia Benali', style: TextStyle(color: Colors.white70)),
-                  Text('Cardiologie', style: titleStyle(15, color: Colors.white)),
+                  Text('Dr ${a.doctorName}',
+                      style: const TextStyle(color: Colors.white70)),
+                  Text(a.department, style: titleStyle(15, color: Colors.white)),
                   const SizedBox(height: 8),
-                  Text(time, style: titleStyle(54, color: AppColors.accent)),
-                  const Text('Jeudi 3 décembre 2026 · Cabinet 4',
-                      style: TextStyle(color: Colors.white70)),
+                  Text(a.time, style: titleStyle(54, color: AppColors.accent)),
+                  Text('${a.dateLabel} · ${a.serviceUnit}',
+                      style: const TextStyle(color: Colors.white70)),
                   const Divider(color: Colors.white38, height: 32, thickness: 2),
                   SizedBox(
                     height: 46,
                     child: Row(children: [
-                      for (final w in [2.0, 3.0, 5.0, 2.0, 1.0, 4.0, 2.0, 5.0, 1.0, 3.0, 2.0, 4.0, 1.0, 3.0, 5.0, 2.0, 1.0, 4.0])
+                      for (final w in const [2.0, 3.0, 5.0, 2.0, 1.0, 4.0, 2.0, 5.0, 1.0, 3.0, 2.0, 4.0, 1.0, 3.0, 5.0, 2.0, 1.0, 4.0])
                         Container(
                           width: w,
                           margin: const EdgeInsets.only(right: 3),
@@ -44,9 +48,10 @@ class TicketScreen extends StatelessWidget {
                     ]),
                   ),
                   const SizedBox(height: 8),
-                  const Center(
-                    child: Text('RDV-2026-0148',
-                        style: TextStyle(color: Colors.white, letterSpacing: 2)),
+                  Center(
+                    child: Text(a.id,
+                        style: const TextStyle(
+                            color: Colors.white, letterSpacing: 2)),
                   ),
                 ]),
               ),
@@ -54,9 +59,11 @@ class TicketScreen extends StatelessWidget {
             const Spacer(),
             Center(
               child: TextButton(
-                onPressed: () => Navigator.popUntil(context, ModalRoute.withName('/home')),
+                onPressed: () => Navigator.pushNamedAndRemoveUntil(
+                    context, '/home', (route) => false),
                 child: const Text('Retour à l’accueil',
-                    style: TextStyle(color: AppColors.green, fontWeight: FontWeight.w600)),
+                    style: TextStyle(
+                        color: AppColors.green, fontWeight: FontWeight.w600)),
               ),
             ),
           ]),
