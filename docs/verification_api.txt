@@ -1,0 +1,71 @@
+﻿=== Medical Department ===
+
+name                       
+----                       
+Accident And Emergency Care
+Anaesthetics               
+Biochemistry               
+Cardiology                 
+Diabetology                
+Dermatology                
+Diagnostic Imaging         
+ENT                        
+Gastroenterology           
+General Surgery            
+Gynaecology                
+Haematology                
+Maternity                  
+Microbiology               
+Nephrology                 
+Neurology                  
+Oncology                   
+Orthopaedics               
+Pathology                  
+Physiotherapy              
+Rheumatology               
+Serology                   
+Urology                    
+Pediatrics                 
+Dental                     
+General Medicine           
+
+
+
+=== Appointment Type ===
+
+name         default_duration
+----         ----------------
+Check-up                   15
+Consultation               30
+Emergency                  20
+
+
+
+=== Healthcare Practitioner ===
+
+name                practitioner_name  department       status
+----                -----------------  ----------       ------
+HLC-PRAC-2026-00001 Amina Benali       General Medicine Active
+HLC-PRAC-2026-00002 Youssef El Idrissi General Medicine Active
+HLC-PRAC-2026-00003 Salma Tazi         Pediatrics       Active
+HLC-PRAC-2026-00004 Karim Alaoui       Dental           Active
+
+
+
+=== Practitioner Schedule ===
+
+name             
+----             
+Planning Standard
+
+
+
+=== Patient Appointment ===
+
+name               patient_name    practitioner_name appointment_date appointment_time duration status   
+----               ------------    ----------------- ---------------- ---------------- -------- ------   
+HLC-APP-2026-00002 Patient Test    Amina Benali      2026-12-11       9:00:00                15 Scheduled
+HLC-APP-2026-00003 Patient  test 2 Amina Benali      2026-12-11       9:15:00                20 Scheduled
+
+
+
