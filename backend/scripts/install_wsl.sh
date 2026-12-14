@@ -8,7 +8,7 @@ DIR="$(cd "$(dirname "$0")" && pwd)"
 
 cp "$DIR"/*.py "$BENCH/apps/healthcare/healthcare/" || exit 1
 cd "$BENCH" || exit 1
-for f in seed_clinique.run clinique_facture.installer clinique_email.installer clinique_rdv.run; do
+for f in seed_clinique.run clinique_facture.installer clinique_email.installer clinique_api.installer clinique_rdv.run; do
   echo "=== $f"
   bench --site "$SITE" execute "healthcare.$f"
 done

@@ -40,7 +40,7 @@ docker cp "$dir" "${Container}:/tmp/scripts"
 $cmd = 'cp /tmp/scripts/*.py ' + $target + '/'
 docker exec -u root $Container bash -c $cmd
 
-foreach ($f in @("seed_clinique.run", "clinique_facture.installer", "clinique_email.installer", "clinique_rdv.run")) {
+foreach ($f in @("seed_clinique.run", "clinique_facture.installer", "clinique_email.installer", "clinique_api.installer", "clinique_rdv.run")) {
     Write-Host "=== $f"
     docker exec $Container bench --site $Site execute "healthcare.$f"
 }

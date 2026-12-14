@@ -16,7 +16,9 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _open(String route) async {
     await Navigator.pushNamed(context, route);
     if (!mounted) return;
-    setState(() => _future = ApiService.instance.myAppointments());
+    setState(() {
+      _future = ApiService.instance.myAppointments();
+    });
   }
 
   static String _today() {
