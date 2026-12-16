@@ -19,3 +19,33 @@ Rendez-vous : `{id, doctor_name, department, appointment_type, date, time, servi
 
 La prise de rendez-vous déclenche la notification e-mail (Email Queue) comme dans ERPNext.
 `slots` utilise le Planning Standard du praticien, la durée du type de rendez-vous et les rendez-vous déjà pris.
+
+## API `clinique_api` (issue #6)
+
+Base : `http://<serveur>:8000/api/method/clinique_api.api.<fonction>`
+Réponse : `{"message": <résultat>}`. Les comptes créés reçoivent le rôle « Patient App ».
+
+| Fonction | Méthode | Auth | Paramètres | Résultat |
+|---|---|---|---|---|
+| `register_patient` | POST | non | `first_name`, `last_name`, `email`, `password` (8 car. min.), `sex`, `mobile`, `dob` (facultatifs) | **201** `{message, user, patient}` |
+| `my_appointments` | GET | oui (session) | `status`, `limit` (20, max 100), `start` (facultatifs) | liste des RDV du patient connecté, du plus récent au plus ancien |
+
+Erreurs : 409 e-mail déjà utilisé, 417 données invalides, 403 non connecté,
+404 aucune fiche patient liée, 429 trop de tentatives (10 inscriptions par heure).
+
+Captures des tests Postman : `docs/captures/postman/`.
+
+## API `clinique_api` (issue #6)
+
+Base : `http://<serveur>:8000/api/method/clinique_api.api.<fonction>`
+Réponse : `{"message": <résultat>}`. Les comptes créés reçoivent le rôle « Patient App ».
+
+| Fonction | Méthode | Auth | Paramètres | Résultat |
+|---|---|---|---|---|
+| `register_patient` | POST | non | `first_name`, `last_name`, `email`, `password` (8 car. min.), `sex`, `mobile`, `dob` (facultatifs) | **201** `{message, user, patient}` |
+| `my_appointments` | GET | oui (session) | `status`, `limit` (20, max 100), `start` (facultatifs) | liste des RDV du patient connecté, du plus récent au plus ancien |
+
+Erreurs : 409 e-mail déjà utilisé, 417 données invalides, 403 non connecté,
+404 aucune fiche patient liée, 429 trop de tentatives (10 inscriptions par heure).
+
+Captures des tests Postman : `docs/captures/postman/`.
