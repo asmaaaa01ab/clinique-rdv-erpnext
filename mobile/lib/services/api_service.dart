@@ -1,16 +1,25 @@
+import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 
 import '../models/appointment.dart';
 import '../models/doctor.dart';
 import '../models/slot.dart';
 
-/// Adresse d'ERPNext. Autre adresse :
-///   flutter run -d chrome --dart-define=API_URL=http://192.168.1.25:8080
-/// (émulateur Android : http://10.0.2.2:8080)
-const String apiUrl =
-    String.fromEnvironment('API_URL', defaultValue: 'http://localhost:8080');
+/// Adresse d'ERPNext, lue dans le fichier mobile/.env (clé API_URL).
+/// Exemples : http://localhost:8000 (Chrome), http://10.0.2.2:8000 (émulateur Android).
+String get apiUrl => dotenv.env['API_URL'] ?? 'http://localhost:8000';
+
+/// Comptes et authentification (app Frappe clinique_api).
+const String _api = 'clinique_api.api';
+
+/// Médecins, créneaux, rendez-vous : migrés vers clinique_api dans l'issue #10.
+const String _legacy = 'healthcare.clinique_api';
+
+const Duration _timeout = Duration(seconds: 15);
 
 class ApiException implements Exception {
   ApiException(this.message);
@@ -24,15 +33,38 @@ class ApiService {
   ApiService._();
   static final ApiService instance = ApiService._();
 
+  static const FlutterSecureStorage _storage = FlutterSecureStorage();
+
   String? _token;
   String fullName = '';
 
   bool get loggedIn => _token != null;
 
+  /// À appeler au démarrage : recharge le jeton enregistré sur l'appareil.
+  Future<void> restoreSession() async {
+    _token = await _storage.read(key: 'token');
+    fullName = await _storage.read(key: 'full_name') ?? '';
+  }
+
+  Future<void> _saveSession(Map<String, dynamic> m) async {
+    _token = m['token'] as String;
+    fullName = (m['full_name'] ?? '') as String;
+    await _storage.write(key: 'token', value: _token);
+    await _storage.write(key: 'full_name', value: fullName);
+  }
+
+  Future<void> logout() async {
+    _token = null;
+    fullName = '';
+    await _storage.delete(key: 'token');
+    await _storage.delete(key: 'full_name');
+  }
+
   Future<dynamic> _call(String method,
-      {Map<String, dynamic>? args, bool post = false}) async {
-    final uri =
-        Uri.parse('$apiUrl/api/method/healthcare.clinique_api.$method');
+      {String ns = _legacy,
+      Map<String, dynamic>? args,
+      bool post = false}) async {
+    final uri = Uri.parse('$apiUrl/api/method/$ns.$method');
     final headers = <String, String>{
       'Accept': 'application/json',
       if (_token != null) 'Authorization': 'token $_token',
@@ -40,23 +72,32 @@ class ApiService {
     http.Response r;
     try {
       if (post) {
-        r = await http.post(uri,
-            headers: {...headers, 'Content-Type': 'application/json'},
-            body: jsonEncode(args ?? <String, dynamic>{}));
+        r = await http
+            .post(uri,
+                headers: {...headers, 'Content-Type': 'application/json'},
+                body: jsonEncode(args ?? <String, dynamic>{}))
+            .timeout(_timeout);
       } else {
         final query = args?.map((k, v) => MapEntry(k, '$v'));
-        r = await http.get(uri.replace(queryParameters: query),
-            headers: headers);
+        r = await http
+            .get(uri.replace(queryParameters: query), headers: headers)
+            .timeout(_timeout);
       }
+    } on TimeoutException {
+      throw ApiException('Le serveur met trop de temps à répondre. Réessayez.');
     } catch (_) {
       throw ApiException(
-          'Serveur injoignable ($apiUrl). ERPNext est-il démarré ?');
+          'Impossible de joindre le serveur. Vérifiez votre connexion.');
     }
     Map<String, dynamic> body = {};
     try {
       body = jsonDecode(r.body) as Map<String, dynamic>;
     } catch (_) {}
-    if (r.statusCode >= 400) throw ApiException(_errorMessage(body, r.statusCode));
+    if (r.statusCode >= 400) {
+      // Jeton refusé alors qu'on était connecté : la session n'est plus valide.
+      if (r.statusCode == 401 && _token != null) await logout();
+      throw ApiException(_errorMessage(body, r.statusCode));
+    }
     return body['message'];
   }
 
@@ -69,18 +110,29 @@ class ApiService {
         return (first['message'] as String).replaceAll(RegExp(r'<[^>]*>'), '');
       }
     } catch (_) {}
-    if (code == 401 || code == 403) return 'Session expirée, reconnectez-vous.';
+    switch (code) {
+      case 401:
+        return 'E-mail ou mot de passe incorrect.';
+      case 403:
+        return 'Session expirée, reconnectez-vous.';
+      case 409:
+        return 'Un compte existe déjà avec cet e-mail.';
+      case 429:
+        return 'Trop de tentatives, réessayez dans quelques minutes.';
+    }
+    if (code >= 500) return 'Erreur du serveur, réessayez plus tard.';
     return 'Erreur $code';
   }
 
-  void _setSession(dynamic m) {
-    final map = m as Map<String, dynamic>;
-    _token = map['token'] as String;
-    fullName = (map['full_name'] ?? '') as String;
-  }
+  // --- Authentification (clinique_api.api) ---
 
-  Future<void> login(String email, String password) async => _setSession(
-      await _call('login', args: {'email': email, 'password': password}, post: true));
+  Future<void> login(String email, String password) async {
+    final m = await _call('login',
+        ns: _api,
+        post: true,
+        args: {'email': email, 'password': password}) as Map<String, dynamic>;
+    await _saveSession(m);
+  }
 
   Future<void> register({
     required String firstName,
@@ -88,19 +140,20 @@ class ApiService {
     required String email,
     required String mobile,
     required String password,
-  }) async =>
-      _setSession(await _call('register_patient', post: true, args: {
-        'first_name': firstName,
-        'last_name': lastName,
-        'email': email,
-        'mobile': mobile,
-        'password': password,
-      }));
-
-  void logout() {
-    _token = null;
-    fullName = '';
+    required String sex,
+  }) async {
+    await _call('register_patient', ns: _api, post: true, args: {
+      'first_name': firstName,
+      'last_name': lastName,
+      'email': email,
+      'mobile': mobile,
+      'password': password,
+      'sex': sex,
+    });
+    await login(email, password);
   }
+
+  // --- Rendez-vous (encore healthcare.clinique_api, migrés en #10) ---
 
   Future<List<Doctor>> doctors() async {
     final r = await _call('doctors') as List<dynamic>;
@@ -136,6 +189,8 @@ class ApiService {
 
   Future<List<Appointment>> myAppointments() async {
     final r = await _call('my_appointments') as List<dynamic>;
-    return r.map((e) => Appointment.fromJson(e as Map<String, dynamic>)).toList();
+    return r
+        .map((e) => Appointment.fromJson(e as Map<String, dynamic>))
+        .toList();
   }
 }
