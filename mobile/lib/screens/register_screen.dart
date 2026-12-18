@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+
 import '../services/api_service.dart';
 import '../theme.dart';
 import '../widgets.dart';
@@ -17,6 +18,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _password = TextEditingController();
   bool _loading = false;
   String? _error;
+  String _sex = 'Female';
 
   @override
   void dispose() {
@@ -27,12 +29,25 @@ class _RegisterScreenState extends State<RegisterScreen> {
     super.dispose();
   }
 
-  Future<void> _register() async {
+  String? _validate() {
     final parts = _name.text.trim().split(RegExp(r'\s+'));
-    if (parts.first.isEmpty) {
-      setState(() => _error = 'Indiquez votre nom complet.');
+    if (parts.length < 2) return 'Indiquez votre prénom et votre nom.';
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(_email.text.trim())) {
+      return 'Adresse e-mail invalide.';
+    }
+    if (_password.text.length < 8) {
+      return 'Le mot de passe doit contenir au moins 8 caractères.';
+    }
+    return null;
+  }
+
+  Future<void> _register() async {
+    final problem = _validate();
+    if (problem != null) {
+      setState(() => _error = problem);
       return;
     }
+    final parts = _name.text.trim().split(RegExp(r'\s+'));
     setState(() {
       _loading = true;
       _error = null;
@@ -40,10 +55,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
     try {
       await ApiService.instance.register(
         firstName: parts.first,
-        lastName: parts.length > 1 ? parts.sublist(1).join(' ') : '',
+        lastName: parts.sublist(1).join(' '),
         email: _email.text.trim(),
         mobile: _phone.text.trim(),
         password: _password.text,
+        sex: _sex,
       );
       if (!mounted) return;
       Navigator.pushNamedAndRemoveUntil(context, '/home', (route) => false);
@@ -72,6 +88,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   controller: _email, keyboard: TextInputType.emailAddress),
               PillField('Mot de passe (8 caractères minimum)',
                   controller: _password, obscure: true),
+              const Text('Sexe'),
+              const SizedBox(height: 6),
+              Wrap(spacing: 8, children: [
+                for (final o in const {'Female': 'Femme', 'Male': 'Homme'}.entries)
+                  ChoiceChip(
+                    label: Text(o.value),
+                    selected: _sex == o.key,
+                    onSelected: (_) => setState(() => _sex = o.key),
+                  ),
+              ]),
+              const SizedBox(height: 12),
               ErrorText(_error),
               const SizedBox(height: 6),
               GoButton('Créer mon compte', _register, loading: _loading),

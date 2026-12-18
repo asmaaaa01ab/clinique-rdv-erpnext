@@ -24,12 +24,17 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _login() async {
+    final email = _email.text.trim();
+    if (email.isEmpty || _password.text.isEmpty) {
+      setState(() => _error = 'Saisissez votre e-mail et votre mot de passe.');
+      return;
+    }
     setState(() {
       _loading = true;
       _error = null;
     });
     try {
-      await ApiService.instance.login(_email.text.trim(), _password.text);
+      await ApiService.instance.login(email, _password.text);
       if (!mounted) return;
       Navigator.pushReplacementNamed(context, '/home');
     } on ApiException catch (e) {
