@@ -2,7 +2,7 @@ import frappe
 from frappe import _
 from frappe.rate_limiter import rate_limit
 from frappe.utils import cint, validate_email_address
-
+from frappe.utils.password import check_password
 from clinique_api.install import ROLE
 
 MIN_PASSWORD_LENGTH = 8
@@ -63,6 +63,30 @@ def register_patient(first_name, last_name, email, password, sex, mobile=None, d
     frappe.local.response["http_status_code"] = 201
     return {"message": "Compte cree", "user": email, "patient": patient.name}
 
+@frappe.whitelist(allow_guest=True, methods=["POST"])
+@rate_limit(limit=20, seconds=15 * 60)
+def login(email, password):
+    """Authentifie un patient et renvoie un jeton API.
+    POST /api/method/clinique_api.api.login
+    """
+    email = (email or "").strip().lower()
+    erreur = _("E-mail ou mot de passe incorrect")
+    try:
+        check_password(email, password)
+    except frappe.AuthenticationError:
+        frappe.throw(erreur, frappe.AuthenticationError)   # même message : pas d'énumération
+    if not frappe.db.get_value("User", email, "enabled") or \
+            not frappe.db.exists("Patient", {"user_id": email}):
+        frappe.throw(erreur, frappe.AuthenticationError)
+
+    user = frappe.get_doc("User", email)
+    if not user.api_key:
+        user.api_key = frappe.generate_hash(length=15)
+    secret = frappe.generate_hash(length=15)
+    user.api_secret = secret
+    user.flags.ignore_permissions = True
+    user.save()
+    return {"token": f"{user.api_key}:{secret}", "full_name": user.full_name}
 
 @frappe.whitelist(methods=["GET"])
 def my_appointments(status=None, limit=20, start=0):
