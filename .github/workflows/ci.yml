@@ -37,6 +37,8 @@ jobs:
           channel: stable
           flutter-version: "3.50.1"
           cache: true
+      - name: Fichier d'environnement de test
+        run: cp .env.example .env
       - name: Récupérer les dépendances
         run: flutter pub get
       - name: Analyse statique
