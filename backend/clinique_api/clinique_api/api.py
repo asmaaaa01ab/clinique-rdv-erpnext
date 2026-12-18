@@ -63,6 +63,7 @@ def register_patient(first_name, last_name, email, password, sex, mobile=None, d
     frappe.local.response["http_status_code"] = 201
     return {"message": "Compte cree", "user": email, "patient": patient.name}
 
+
 @frappe.whitelist(allow_guest=True, methods=["POST"])
 @rate_limit(limit=20, seconds=15 * 60)
 def login(email, password):
@@ -87,6 +88,7 @@ def login(email, password):
     user.flags.ignore_permissions = True
     user.save()
     return {"token": f"{user.api_key}:{secret}", "full_name": user.full_name}
+
 
 @frappe.whitelist(methods=["GET"])
 def my_appointments(status=None, limit=20, start=0):
