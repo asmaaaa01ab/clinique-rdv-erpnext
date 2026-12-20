@@ -3,7 +3,7 @@ from frappe import _
 from frappe.rate_limiter import rate_limit
 from frappe.utils import cint, validate_email_address
 from frappe.utils.password import check_password
-from clinique_api.install import ROLE
+from clinique_api.install import ROLE, ensure_user_permission
 
 MIN_PASSWORD_LENGTH = 8
 
@@ -57,7 +57,7 @@ def register_patient(first_name, last_name, email, password, sex, mobile=None, d
     })
     patient.flags.ignore_permissions = True
     patient.insert()
-
+    ensure_user_permission(email, patient.name)
     # En cas d'erreur avant ce point, Frappe annule toute la transaction :
     # on ne laisse jamais un User sans Patient.
     frappe.local.response["http_status_code"] = 201
@@ -105,7 +105,7 @@ def my_appointments(status=None, limit=20, start=0):
     if status:
         filters["status"] = status
 
-    return frappe.get_all(
+    return frappe.get_list(
         "Patient Appointment",
         filters=filters,
         fields=[
