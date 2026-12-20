@@ -31,7 +31,7 @@ bash install_wsl.sh
 
 ## Comptes de démonstration (application mobile)
 
-E-mail d'un patient (ex. `salma.bennani@example.com`), mot de passe `Clinique2026!`.
+E-mail d'un patient (ex. `salma.bennani@example.com`), bench --site <site> set-config clinique_demo_password '<mot de passe>'.
 
 ## Vérification
 

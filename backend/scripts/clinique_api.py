@@ -3,8 +3,12 @@ Install: bench --site <site> execute healthcare.clinique_api.installer"""
 import frappe
 from frappe.utils import getdate, nowdate, now_datetime, to_timedelta
 
-DEMO_PASSWORD = "Clinique2026!"
-
+def _demo_password():
+    pwd = frappe.conf.get("clinique_demo_password")
+    if not pwd:
+        frappe.throw("Definir d'abord : bench --site <site> set-config "
+                     "clinique_demo_password '<mot de passe>'")
+    return pwd
 
 # ---------- utilitaires ----------
 def _minutes(v):
@@ -159,8 +163,9 @@ def _create_user(email, first, last, password):
     u = frappe.get_doc({"doctype": "User", "email": email, "first_name": first,
                         "last_name": last or "", "enabled": 1, "send_welcome_email": 0,
                         "new_password": password})
-    if frappe.db.exists("Role", "Patient"):
-        u.append("roles", {"role": "Patient"})
+    role = "Patient App" if frappe.db.exists("Role", "Patient App") else "Patient"
+    if frappe.db.exists("Role", role):
+        u.append("roles", {"role": role})
     u.flags.ignore_password_policy = True
     u.insert(ignore_permissions=True)
 
@@ -170,18 +175,19 @@ def installer():
     from frappe.utils.password import update_password
     frappe.installer.update_site_config("allow_cors", "*")
     print("OK  CORS enabled (allow_cors = *)")
+    pwd = _demo_password()
     n = 0
     for p in frappe.get_all("Patient", fields=["name", "first_name", "last_name", "email", "user_id"]):
         if not p.email:
             continue
         if frappe.db.exists("User", p.email):
             # compte déjà créé (par exemple par Healthcare) : mot de passe connu, compte actif
-            update_password(p.email, DEMO_PASSWORD)
+            update_password(p.email, pwd)
             frappe.db.set_value("User", p.email, "enabled", 1)
         else:
-            _create_user(p.email, p.first_name, p.last_name, DEMO_PASSWORD)
+            _create_user(p.email, p.first_name, p.last_name, pwd)
         if p.user_id != p.email:
             frappe.db.set_value("Patient", p.name, "user_id", p.email)
         n += 1
     frappe.db.commit()
-    print("OK  %d demo accounts ready (password: %s)" % (n, DEMO_PASSWORD))
+    print("OK  %d demo accounts ready" % n)
