@@ -3,12 +3,14 @@ Install: bench --site <site> execute healthcare.clinique_api.installer"""
 import frappe
 from frappe.utils import getdate, nowdate, now_datetime, to_timedelta
 
+
 def _demo_password():
     pwd = frappe.conf.get("clinique_demo_password")
     if not pwd:
         frappe.throw("Definir d'abord : bench --site <site> set-config "
                      "clinique_demo_password '<mot de passe>'")
     return pwd
+
 
 # ---------- utilitaires ----------
 def _minutes(v):
