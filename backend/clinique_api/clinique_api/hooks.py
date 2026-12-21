@@ -85,6 +85,16 @@ app_license = "mit"
 # before_install = "clinique_api.install.before_install"
 after_install = "clinique_api.install.after_install"
 
+permission_query_conditions = {
+    "Patient Appointment": "clinique_api.permissions.appointment_query",
+    "User": "clinique_api.permissions.user_query",
+}
+
+has_permission = {
+    "Patient Appointment": "clinique_api.permissions.appointment_has_permission",
+    "User": "clinique_api.permissions.user_has_permission",
+}
+
 # Uninstallation
 # ------------
 

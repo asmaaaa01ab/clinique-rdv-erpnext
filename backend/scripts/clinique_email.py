@@ -13,7 +13,7 @@ def installer():
         "doctype": "Email Account",
         "email_account_name": nom,
         "email_id": "clinique.noor@example.com",
-        "password": "demo-password",
+        "password": frappe.generate_hash(length=20),
         "enable_outgoing": 1,
         "default_outgoing": 1,
         "smtp_server": "localhost",
