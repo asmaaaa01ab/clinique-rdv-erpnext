@@ -43,4 +43,25 @@ void main() {
     expect(s.time, '09:15');
     expect(s.free, isTrue);
   });
+
+  test('Appointment : annulation proposée seulement si le serveur l’autorise', () {
+    Map<String, dynamic> json(String status, bool canCancel) => {
+          'id': 'HLC-APP-2026-00002',
+          'doctor_name': 'Salma Tazi',
+          'appointment_type': 'Consultation',
+          'date': '2026-12-21',
+          'time': '10:30',
+          'status': status,
+          'invoiced': 0,
+          'can_cancel': canCancel,
+        };
+    final open = Appointment.fromJson(json('Scheduled', true));
+    final cancelled = Appointment.fromJson(json('Cancelled', false));
+    expect(open.canCancel, isTrue);
+    expect(open.cancelled, isFalse);
+    expect(cancelled.canCancel, isFalse);
+    expect(cancelled.cancelled, isTrue);
+    final old = json('Scheduled', true)..remove('can_cancel');
+    expect(Appointment.fromJson(old).canCancel, isFalse);
+  });
 }
