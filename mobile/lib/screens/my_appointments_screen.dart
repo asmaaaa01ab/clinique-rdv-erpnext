@@ -35,17 +35,17 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen> {
     );
     if (ok != true || !mounted) return;
     setState(() => _cancelling = a.id);
+    var message = 'Rendez-vous annulé.';
     try {
       await ApiService.instance.cancelAppointment(a.id);
-      if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Rendez-vous annulé.')));
     } on ApiException catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(e.message)));
+      message = e.message;
+    } catch (e) {
+      // Toute autre erreur : on arrête le chargement et on l'affiche.
+      message = 'Erreur inattendue : $e';
     }
     if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
     _cancelling = null;
     _reload();
   }
