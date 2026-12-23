@@ -70,7 +70,7 @@ sudo pip3 install --no-cache-dir --default-timeout=300 --retries 10 frappe-bench
 bench init --frappe-branch version-15 --python python3.11 ~/frappe-bench
 cd ~/frappe-bench
 
-bench new-site clinique.localhost --admin-password admin --mariadb-root-password MOT_DE_PASSE_ROOT
+bench new-site clinique.localhost --admin-password '<MOT_DE_PASSE_ADMIN>' --mariadb-root-password MOT_DE_PASSE_ROOT
 bench use clinique.localhost
 bench get-app --branch version-15 erpnext
 ```

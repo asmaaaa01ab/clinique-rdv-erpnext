@@ -11,3 +11,8 @@ mobile/build/
 .idea/
 .vscode/*
 !.vscode/extensions.json
+*.pem
+cert.pem
+.cloudflared/
+site_config.json
+common_site_config.json
