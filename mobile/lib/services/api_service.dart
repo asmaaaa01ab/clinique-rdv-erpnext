@@ -13,11 +13,8 @@ import '../models/slot.dart';
 /// Exemples : http://localhost:8000 (Chrome), http://10.0.2.2:8000 (émulateur Android).
 String get apiUrl => dotenv.env['API_URL'] ?? 'http://localhost:8000';
 
-/// Comptes et authentification (app Frappe clinique_api).
+/// Toute l'API est dans l'app Frappe clinique_api (voir docs/api.md).
 const String _api = 'clinique_api.api';
-
-/// Médecins, créneaux, rendez-vous : migrés vers clinique_api dans l'issue #10.
-const String _legacy = 'healthcare.clinique_api';
 
 const Duration _timeout = Duration(seconds: 15);
 
@@ -61,7 +58,7 @@ class ApiService {
   }
 
   Future<dynamic> _call(String method,
-      {String ns = _legacy,
+      {String ns = _api,
       Map<String, dynamic>? args,
       bool post = false}) async {
     final uri = Uri.parse('$apiUrl/api/method/$ns.$method');
@@ -153,7 +150,7 @@ class ApiService {
     await login(email, password);
   }
 
-  // --- Rendez-vous (encore healthcare.clinique_api, migrés en #10) ---
+  // --- Médecins, créneaux et rendez-vous ---
 
   Future<List<Doctor>> doctors() async {
     final r = await _call('doctors') as List<dynamic>;
@@ -187,10 +184,19 @@ class ApiService {
     return Appointment.fromJson(r as Map<String, dynamic>);
   }
 
+  /// Rendez-vous du patient, du plus proche au plus lointain.
   Future<List<Appointment>> myAppointments() async {
-    final r = await _call('my_appointments') as List<dynamic>;
-    return r
+    final r = await _call('my_appointments', args: {'limit': 100}) as List<dynamic>;
+    final list = r
         .map((e) => Appointment.fromJson(e as Map<String, dynamic>))
         .toList();
+    list.sort((a, b) => '${a.date} ${a.time}'.compareTo('${b.date} ${b.time}'));
+    return list;
+  }
+
+  Future<Appointment> cancelAppointment(String id) async {
+    final r = await _call('cancel_appointment',
+        post: true, args: {'appointment': id});
+    return Appointment.fromJson(r as Map<String, dynamic>);
   }
 }

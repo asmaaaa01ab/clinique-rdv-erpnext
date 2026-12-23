@@ -9,6 +9,7 @@ class Appointment {
     required this.serviceUnit,
     required this.status,
     required this.invoiced,
+    this.canCancel = false,
   });
 
   factory Appointment.fromJson(Map<String, dynamic> j) => Appointment(
@@ -21,6 +22,7 @@ class Appointment {
         serviceUnit: (j['service_unit'] ?? '') as String,
         status: (j['status'] ?? '') as String,
         invoiced: j['invoiced'] == 1 || j['invoiced'] == true,
+        canCancel: j['can_cancel'] == true || j['can_cancel'] == 1,
       );
 
   final String id;
@@ -32,6 +34,9 @@ class Appointment {
   final String serviceUnit;
   final String status;
   final bool invoiced;
+  final bool canCancel; // calculé par le serveur : à venir, non facturé, pas déjà annulé
+
+  bool get cancelled => status == 'Cancelled';
 
   /// JJ-MM-AAAA
   String get dateLabel {
